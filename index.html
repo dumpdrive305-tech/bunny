@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-fullscreen"/>
+<meta name="apple-mobile-web-app-title" content="MyReels"/>
+<title>MyReels</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --red: #ff2442;
+    --blue: #229ED9;
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --border: rgba(255,255,255,0.08);
+    --text: #ffffff;
+    --muted: rgba(255,255,255,0.4);
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.97); }
+
+  /* ── SPLASH ── */
+  #splash {
+    background: var(--bg);
+    gap: 0;
+  }
+
+  .splash-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(255,36,66,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(34,158,217,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .splash-top {
+    position: absolute; top: 0; right: 0;
+    padding: 52px 20px 0 0;
+  }
+
+  .btn-gear {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: none;
+  }
+  .btn-gear.visible { display: flex; }
+  .btn-gear:active { background: rgba(255,255,255,0.12); }
+  .btn-gear svg { width: 18px; height: 18px; stroke: var(--muted); }
+
+  .splash-logo {
+    margin-bottom: 6px;
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.6) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+  }
+  .splash-logo span { -webkit-text-fill-color: var(--red); }
+
+  .splash-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    margin-bottom: 56px;
+    text-transform: uppercase;
+    position: relative; z-index: 1;
+  }
+
+  .splash-buttons {
+    display: flex; flex-direction: column;
+    gap: 12px; width: 100%;
+    padding: 0 32px;
+    position: relative; z-index: 1;
+  }
+
+  .btn-main {
+    width: 100%; height: 56px;
+    border: none; border-radius: 18px;
+    font-family: var(--font-display);
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px;
+    transition: transform 0.15s, opacity 0.15s;
+    position: relative; overflow: hidden;
+  }
+  .btn-main:active { transform: scale(0.97); opacity: 0.9; }
+
+  .btn-telegram {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .btn-tg-row {
+    display: flex; gap: 10px; width: 100%;
+  }
+  .btn-tg-row .btn-main { flex: 1; }
+  .btn-tg-row .btn-gear-inline {
+    width: 56px; flex-shrink: 0;
+    background: rgba(34,158,217,0.15);
+    border: 1px solid rgba(34,158,217,0.3);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-tg-row .btn-gear-inline:active { background: rgba(34,158,217,0.25); }
+  .btn-tg-row .btn-gear-inline svg { width: 20px; height: 20px; stroke: var(--blue); }
+
+  .splash-hint {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.18);
+    text-align: center;
+    margin-top: 40px;
+    line-height: 1.8;
+    position: relative; z-index: 1;
+  }
+
+  /* Loading state on splash */
+  .splash-loading {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    position: relative; z-index: 1;
+  }
+  .splash-loading.active { display: flex; }
+  .splash-buttons.loading-active { display: none; }
+
+  .spinner {
+    width: 36px; height: 36px;
+    border: 2px solid rgba(255,255,255,0.1);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .error-box {
+    background: rgba(255,36,66,0.08);
+    border: 1px solid rgba(255,36,66,0.2);
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-size: 13px;
+    color: #ff6b6b;
+    line-height: 1.6;
+    text-align: center;
+    max-width: 300px;
+    display: none;
+    margin-top: 16px;
+    position: relative; z-index: 1;
+  }
+  .error-box.visible { display: block; }
+
+  /* ── SETTINGS SCREEN ── */
+  #settings {
+    background: var(--bg);
+    justify-content: flex-start;
+    padding: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .settings-inner {
+    width: 100%;
+    max-width: 480px;
+    padding: 56px 28px 48px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .settings-header {
+    display: flex; align-items: center;
+    gap: 14px; margin-bottom: 36px;
+  }
+
+  .btn-back {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .btn-back:active { background: rgba(255,255,255,0.1); }
+  .btn-back svg { width: 18px; height: 18px; stroke: #fff; }
+
+  .settings-title {
+    font-size: 22px; font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    margin-top: 20px;
+  }
+
+  .field-input {
+    width: 100%; height: 52px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0 16px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .field-input:focus { border-color: var(--blue); }
+  .field-input::placeholder { color: rgba(255,255,255,0.2); }
+
+  .field-hint {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.2);
+    margin-top: 6px;
+    line-height: 1.7;
+  }
+
+  .settings-error {
+    color: #ff6b6b;
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+    line-height: 1.5;
+  }
+  .settings-error.visible { display: block; }
+
+  .btn-save {
+    margin-top: 28px;
+    width: 100%; height: 54px;
+    background: var(--blue);
+    border: none; border-radius: 16px;
+    color: #fff; font-family: var(--font-display);
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .btn-save:active { transform: scale(0.97); opacity: 0.85; }
+  .btn-save:disabled { opacity: 0.4; }
+
+  .settings-guide {
+    margin-top: 32px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .settings-guide-title {
+    font-size: 12px; font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .settings-guide ol {
+    padding-left: 16px;
+    color: rgba(255,255,255,0.3);
+    font-size: 12px;
+    font-family: var(--font-mono);
+    line-height: 2;
+  }
+
+  /* ── PLAYER SCREEN ── */
+  #player {
+    background: #000;
+    touch-action: none;
+  }
+
+  .video-slot {
+    position: absolute; inset: 0;
+    background: #000;
+  }
+  .video-slot video {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .video-slot.hidden { display: none; }
+
+  /* Gradients */
+  .grad-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 160px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%);
+    pointer-events: none; z-index: 10;
+  }
+  .grad-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 220px;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 100%);
+    pointer-events: none; z-index: 10;
+  }
+
+  /* Top bar */
+  .player-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 52px 16px 0;
+    z-index: 20;
+  }
+
+  .player-back {
+    width: 38px; height: 38px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .player-back svg { width: 18px; height: 18px; stroke: #fff; }
+
+  .player-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+    background: rgba(0,0,0,0.5);
+    padding: 5px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Right controls */
+  .player-controls {
+    position: absolute; right: 14px; bottom: 130px;
+    display: flex; flex-direction: column; gap: 14px;
+    z-index: 20;
+  }
+
+  .ctrl-btn {
+    width: 46px; height: 46px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .ctrl-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.15); }
+  .ctrl-btn svg { width: 20px; height: 20px; stroke: #fff; }
+  .ctrl-btn.active { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); }
+
+  /* Bottom info */
+  .player-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 0 16px 48px;
+    z-index: 20;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px;
+  }
+
+  .player-info { flex: 1; }
+
+  .player-title {
+    font-size: 15px; font-weight: 700;
+    line-height: 1.3;
+    color: #fff;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+  }
+
+  .player-source {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  /* Load more bar */
+  .load-more-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    z-index: 30;
+    background: rgba(0,0,0,0.95);
+    padding: 18px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .load-more-bar.visible { transform: translateY(0); }
+
+  .load-more-text {
+    font-size: 13px; color: var(--muted); line-height: 1.4;
+  }
+  .load-more-text strong { color: #fff; }
+
+  .btn-load-more {
+    white-space: nowrap;
+    background: var(--blue);
+    border: none; border-radius: 12px;
+    color: #fff; font-family: var(--font-display);
+    font-size: 13px; font-weight: 700;
+    padding: 10px 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+  }
+  .btn-load-more:active { opacity: 0.8; }
+
+  /* Buffering indicator */
+  .buffering {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 15; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .buffering.visible { opacity: 1; }
+  .buffering .spinner { width: 44px; height: 44px; border-top-color: #fff; }
+
+  /* Swipe hint */
+  .swipe-hint {
+    position: absolute; bottom: 110px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; opacity: 0;
+    animation: hintFade 3s ease forwards;
+    pointer-events: none;
+  }
+  @keyframes hintFade {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .swipe-hint svg { width: 24px; height: 24px; stroke: rgba(255,255,255,0.6); animation: bounce 1s ease infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .swipe-hint span { font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,0.5); letter-spacing: 0.15em; text-transform: uppercase; }
+
+  /* Slide animations */
+  @keyframes slideInUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes slideOutUp { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+  @keyframes slideInDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+  @keyframes slideOutDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
+
+  .slide-in-up { animation: slideInUp 0.28s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+  .slide-out-up { animation: slideOutUp 0.28s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+  .slide-in-down { animation: slideInDown 0.28s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+  .slide-out-down { animation: slideOutDown 0.28s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+
+  /* Tap flash */
+  .tap-flash {
+    position: absolute; inset: 0; z-index: 16;
+    background: rgba(255,255,255,0.07);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .tap-flash.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ SPLASH ═══ -->
+<div id="splash" class="screen">
+  <div class="splash-bg"></div>
+
+  <div class="splash-top">
+    <div class="btn-gear" id="btnGear" onclick="showSettings(false)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="splash-logo">My<span>Reels</span></div>
+  <div class="splash-sub">swipe up to vibe</div>
+
+  <div class="splash-buttons" id="splashButtons">
+    <!-- Telegram row: button + gear -->
+    <div class="btn-tg-row" id="tgRow">
+      <button class="btn-main btn-telegram" id="btnTelegram" onclick="handleTelegram()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+        Telegram
+      </button>
+      <div class="btn-gear-inline" onclick="showSettings(false)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div class="splash-loading" id="splashLoading">
+    <div class="spinner"></div>
+    <div class="loading-label" id="loadingLabel">Connecting to Telegram…</div>
+  </div>
+
+  <div class="error-box" id="splashError"></div>
+
+  <div class="splash-hint">
+    Token &amp; Chat ID saved on your device only.<br/>Nothing goes anywhere else.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SETTINGS ═══ -->
+<div id="settings" class="screen hidden">
+  <div class="settings-inner">
+    <div class="settings-header">
+      <div class="btn-back" onclick="showSplash()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5M12 5l-7 7 7 7"/>
+        </svg>
+      </div>
+      <div class="settings-title">Telegram Setup</div>
+    </div>
+
+    <div class="field-label">Bot Token</div>
+    <input class="field-input" id="inputToken" type="password" placeholder="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11" autocomplete="off" spellcheck="false"/>
+    <div class="field-hint">From @BotFather → /newbot</div>
+
+    <div class="field-label">Chat ID</div>
+    <input class="field-input" id="inputChatId" type="text" placeholder="-1001234567890" autocomplete="off" spellcheck="false" inputmode="numeric"/>
+    <div class="field-hint">Your group/channel ID (starts with -100...)<br/>Add bot as Admin first, then send a video to the group.</div>
+
+    <div class="settings-error" id="settingsError"></div>
+
+    <button class="btn-save" id="btnSave" onclick="saveAndLoad()">
+      Save &amp; Load Reels
+    </button>
+
+    <div class="settings-guide">
+      <div class="settings-guide-title">How to get these</div>
+      <ol>
+        <li>Message @BotFather → /newbot → copy token</li>
+        <li>Add bot to your group as Admin</li>
+        <li>Send a video to the group</li>
+        <li>Chat ID starts with -100…</li>
+        <li>Use @userinfobot to find your chat ID</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ PLAYER ═══ -->
+<div id="player" class="screen hidden">
+
+  <!-- Two video slots for seamless swap -->
+  <div class="video-slot" id="slotA">
+    <video id="videoA" playsinline loop preload="auto"></video>
+  </div>
+  <div class="video-slot hidden" id="slotB">
+    <video id="videoB" playsinline loop preload="auto"></video>
+  </div>
+
+  <div class="grad-top"></div>
+  <div class="grad-bottom"></div>
+
+  <!-- Buffering -->
+  <div class="buffering" id="buffering">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Tap flash -->
+  <div class="tap-flash" id="tapFlash"></div>
+
+  <!-- Touch area (whole screen minus UI) -->
+  <div id="touchArea" style="position:absolute;inset:0;z-index:5;"></div>
+
+  <!-- Top -->
+  <div class="player-top">
+    <div class="player-back" onclick="exitPlayer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+    </div>
+    <div class="player-count" id="playerCount">1 / 0</div>
+  </div>
+
+  <!-- Right controls -->
+  <div class="player-controls">
+    <div class="ctrl-btn" id="btnMute" onclick="toggleMute()">
+      <svg id="iconMute" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+      </svg>
+    </div>
+    <div class="ctrl-btn" id="btnShuffle" onclick="shufflePlaylist()">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+        <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Bottom info -->
+  <div class="player-bottom">
+    <div class="player-info">
+      <div class="player-title" id="playerTitle"></div>
+      <div class="player-source" id="playerSource"></div>
+    </div>
+  </div>
+
+  <!-- Swipe hint -->
+  <div class="swipe-hint" id="swipeHint">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5M5 12l7-7 7 7"/>
+    </svg>
+    <span>swipe to navigate</span>
+  </div>
+
+  <!-- Load more bar (shown when near end of batch) -->
+  <div class="load-more-bar" id="loadMoreBar">
+    <div class="load-more-text" id="loadMoreText">
+      <strong>End of batch.</strong><br/>Load more videos?
+    </div>
+    <button class="btn-load-more" onclick="loadMoreVideos()">Load More</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+const PREFS_KEY = 'myreels_tg';
+const OFFSET_KEY = 'myreels_offset';
+const BATCH_SIZE = 50;
+
+let playlist = [];        // current loaded VideoItems
+let currentIdx = 0;
+let isMuted = false;
+let isAnimating = false;
+let useSlotA = true;      // which slot is currently visible
+let totalFetched = 0;     // how many we've seen across all batches
+let savedOffset = 0;      // Telegram update offset for pagination
+let currentToken = '';
+let currentChatId = '';
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+(function init() {
+  const prefs = loadPrefs();
+  if (prefs) {
+    // Credentials exist — show gear, ready to load
+    document.getElementById('btnGear').classList.add('visible');
+  } else {
+    // First launch — go straight to settings
+    showSettings(true);
+  }
+})();
+
+// ══════════════════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════════════════
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function savePrefs(token, chatId) {
+  localStorage.setItem(PREFS_KEY, JSON.stringify({ token, chatId }));
+}
+
+function loadOffset() {
+  return parseInt(localStorage.getItem(OFFSET_KEY) || '0', 10);
+}
+
+function saveOffset(offset) {
+  localStorage.setItem(OFFSET_KEY, String(offset));
+}
+
+// ══════════════════════════════════════════════════════
+//  SCREEN NAVIGATION
+// ══════════════════════════════════════════════════════
+function showSplash() {
+  show('splash'); hide('settings'); hide('player');
+  // reset error
+  document.getElementById('splashError').classList.remove('visible');
+  document.getElementById('splashButtons').classList.remove('loading-active');
+  document.getElementById('splashLoading').classList.remove('active');
+}
+
+function showSettings(isFirstTime) {
+  show('settings'); hide('splash'); hide('player');
+  const prefs = loadPrefs();
+  if (prefs) {
+    document.getElementById('inputToken').value = prefs.token || '';
+    document.getElementById('inputChatId').value = prefs.chatId || '';
+  }
+  document.getElementById('settingsError').classList.remove('visible');
+  if (isFirstTime) {
+    // Hide back button on first time
+    document.querySelector('#settings .btn-back').style.opacity = '0';
+    document.querySelector('#settings .btn-back').style.pointerEvents = 'none';
+  } else {
+    document.querySelector('#settings .btn-back').style.opacity = '1';
+    document.querySelector('#settings .btn-back').style.pointerEvents = '';
+  }
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ══════════════════════════════════════════════════════
+//  TELEGRAM HANDLER
+// ══════════════════════════════════════════════════════
+function handleTelegram() {
+  const prefs = loadPrefs();
+  if (!prefs || !prefs.token || !prefs.chatId) {
+    showSettings(false);
+    return;
+  }
+  currentToken = prefs.token;
+  currentChatId = prefs.chatId;
+  startLoading();
+  fetchVideos(false);
+}
+
+async function saveAndLoad() {
+  const token = document.getElementById('inputToken').value.trim();
+  const chatId = document.getElementById('inputChatId').value.trim();
+  const errEl = document.getElementById('settingsError');
+
+  if (!token) { showSettingsError('Enter your bot token.'); return; }
+  if (!chatId) { showSettingsError('Enter your chat ID.'); return; }
+
+  savePrefs(token, chatId);
+  currentToken = token;
+  currentChatId = chatId;
+
+  document.getElementById('btnGear').classList.add('visible');
+  showSplash();
+
+  // Reset offset for new config
+  localStorage.removeItem(OFFSET_KEY);
+  savedOffset = 0;
+  totalFetched = 0;
+
+  startLoading();
+  await fetchVideos(false);
+}
+
+function showSettingsError(msg) {
+  const el = document.getElementById('settingsError');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+// ══════════════════════════════════════════════════════
+//  LOADING UI
+// ══════════════════════════════════════════════════════
+function startLoading() {
+  document.getElementById('splashButtons').classList.add('loading-active');
+  document.getElementById('splashLoading').classList.add('active');
+  document.getElementById('splashError').classList.remove('visible');
+  setLoadingLabel('Connecting to Telegram…');
+}
+
+function stopLoading() {
+  document.getElementById('splashButtons').classList.remove('loading-active');
+  document.getElementById('splashLoading').classList.remove('active');
+}
+
+function setLoadingLabel(text) {
+  document.getElementById('loadingLabel').textContent = text;
+}
+
+function showSplashError(msg) {
+  stopLoading();
+  const el = document.getElementById('splashError');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+// ══════════════════════════════════════════════════════
+//  FETCH VIDEOS FROM TELEGRAM
+// ══════════════════════════════════════════════════════
+async function fetchVideos(isLoadMore) {
+  const base = `https://api.telegram.org/bot${currentToken}`;
+
+  try {
+    setLoadingLabel('Fetching messages…');
+
+    // We use getUpdates with offset. On first fetch, offset=0 gets recent.
+    // We store the offset so we never repeat.
+    // For "load more" we use the stored offset to go further back.
+    // Strategy: use negative offset to paginate backwards isn't directly
+    // supported — so we fetch a large window with offset 0 always,
+    // skip ones we've seen, then advance offset past them.
+
+    const offset = isLoadMore ? loadOffset() : 0;
+    const limit = 100;
+
+    const url = `${base}/getUpdates?offset=${offset}&limit=${limit}&allowed_updates=${encodeURIComponent('["message","channel_post"]')}`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    if (!data.ok) {
+      showSplashError(data.description || 'Telegram API error.');
+      return;
+    }
+
+    const updates = data.result || [];
+    setLoadingLabel(`Found ${updates.length} updates, scanning…`);
+
+    // Save next offset (to advance past these updates)
+    if (updates.length > 0) {
+      const nextOffset = updates[updates.length - 1].update_id + 1;
+      saveOffset(nextOffset);
+    }
+
+    // Filter video messages matching our chat
+    const videoMsgs = [];
+    for (const upd of updates) {
+      const msg = upd.message || upd.channel_post;
+      if (!msg) continue;
+
+      const msgChat = String(msg.chat.id);
+      const target = String(currentChatId).replace('-100', '');
+      const match = msgChat === String(currentChatId) ||
+                    msgChat === target ||
+                    `-100${msgChat}` === String(currentChatId);
+      if (!match) continue;
+
+      const hasVideo = msg.video;
+      const hasVideoDoc = msg.document && msg.document.mime_type && msg.document.mime_type.startsWith('video/');
+      if (hasVideo || hasVideoDoc) videoMsgs.push(msg);
+    }
+
+    if (videoMsgs.length === 0 && !isLoadMore) {
+      showSplashError(
+        'No videos found.\n\nCheck:\n• Bot is Admin in the group\n• You sent videos after adding bot\n• Chat ID is correct'
+      );
+      return;
+    }
+
+    // Resolve file URLs
+    setLoadingLabel(`Loading ${videoMsgs.length} video URLs…`);
+    const newVideos = [];
+
+    for (let i = 0; i < videoMsgs.length; i++) {
+      const msg = videoMsgs[i];
+      setLoadingLabel(`Resolving ${i + 1} / ${videoMsgs.length}…`);
+      try {
+        let fileId, name;
+        if (msg.video) {
+          fileId = msg.video.file_id;
+          name = msg.caption || msg.video.file_name || '';
+        } else {
+          fileId = msg.document.file_id;
+          name = msg.caption || msg.document.file_name || '';
+        }
+        if (!name) name = `Video ${totalFetched + newVideos.length + 1}`;
+
+        const fileUrl = await getFileUrl(base, fileId);
+        if (!fileUrl) continue;
+        newVideos.push({ url: fileUrl, name: name.trim() });
+      } catch { continue; }
+    }
+
+    if (newVideos.length === 0 && !isLoadMore) {
+      showSplashError('Could not load video URLs.\nFiles may be over 20MB (Telegram limit) or expired.');
+      return;
+    }
+
+    totalFetched += newVideos.length;
+
+    if (isLoadMore) {
+      // Append to playlist, continue playing
+      playlist.push(...shuffle(newVideos));
+      updateCountUI();
+      hideLoadMoreBar();
+      stopLoading();
+    } else {
+      // Fresh start
+      playlist = shuffle(newVideos);
+      currentIdx = 0;
+      stopLoading();
+      launchPlayer();
+    }
+
+  } catch (e) {
+    showSplashError(`Error: ${e.message}`);
+  }
+}
+
+async function getFileUrl(base, fileId) {
+  const resp = await fetch(`${base}/getFile?file_id=${fileId}`);
+  const data = await resp.json();
+  if (!data.ok) return null;
+  const path = data.result.file_path;
+  return `https://api.telegram.org/file/bot${currentToken}/${path}`;
+}
+
+async function loadMoreVideos() {
+  hideLoadMoreBar();
+  // Show a subtle loading state in player
+  document.getElementById('loadingLabel').textContent = 'Loading more…';
+  await fetchVideos(true);
+}
+
+// ══════════════════════════════════════════════════════
+//  PLAYER
+// ══════════════════════════════════════════════════════
+function launchPlayer() {
+  show('player'); hide('splash'); hide('settings');
+  playVideo(currentIdx, null);
+  preloadNext();
+  // Show swipe hint once
+  document.getElementById('swipeHint').style.display = '';
+  setupTouch();
+}
+
+function exitPlayer() {
+  pauseAll();
+  show('splash'); hide('player');
+  stopLoading();
+}
+
+function activeVideo() { return useSlotA ? videoA : videoB; }
+function inactiveVideo() { return useSlotA ? videoB : videoA; }
+function activeSlot() { return useSlotA ? slotA : slotB; }
+function inactiveSlot() { return useSlotA ? slotB : slotA; }
+
+const videoA = document.getElementById('videoA');
+const videoB = document.getElementById('videoB');
+const slotA = document.getElementById('slotA');
+const slotB = document.getElementById('slotB');
+
+function playVideo(idx, direction) {
+  if (idx < 0 || idx >= playlist.length) return;
+  const item = playlist[idx];
+
+  if (direction === null) {
+    // First load — just set on active
+    const v = activeVideo();
+    v.src = item.url;
+    v.muted = isMuted;
+    v.play().catch(() => {});
+    showBuffering(v);
+    updateUI();
+    return;
+  }
+
+  // Swap slots
+  const incoming = inactiveVideo();
+  const inSlot = inactiveSlot();
+  const outSlot = activeSlot();
+
+  incoming.src = item.url;
+  incoming.muted = isMuted;
+  inSlot.classList.remove('hidden');
+
+  const inAnim = direction > 0 ? 'slide-in-up' : 'slide-in-down';
+  const outAnim = direction > 0 ? 'slide-out-up' : 'slide-out-down';
+
+  inSlot.className = `video-slot ${inAnim}`;
+  outSlot.className = `video-slot ${outAnim}`;
+
+  incoming.play().catch(() => {});
+  showBuffering(incoming);
+
+  setTimeout(() => {
+    activeVideo().pause();
+    activeVideo().src = '';
+    outSlot.classList.add('hidden');
+    outSlot.className = 'video-slot hidden';
+    inSlot.className = 'video-slot';
+    useSlotA = !useSlotA;
+    isAnimating = false;
+    updateUI();
+    preloadNext();
+  }, 300);
+}
+
+function navigate(direction) {
+  if (isAnimating) return;
+
+  let next = currentIdx + direction;
+  if (next < 0) next = playlist.length - 1;
+  if (next >= playlist.length) {
+    // End of batch — show load more bar
+    showLoadMoreBar();
+    return;
+  }
+
+  isAnimating = true;
+  currentIdx = next;
+  playVideo(currentIdx, direction);
+
+  // Near end of batch? Prefetch more silently
+  if (playlist.length - currentIdx <= 5 && loadOffset() > 0) {
+    // Don't auto-load, just show bar early
+    showLoadMoreBar();
+  }
+}
+
+function updateUI() {
+  const item = playlist[currentIdx];
+  if (!item) return;
+  const clean = item.name
+    .replace(/\.[^.]+$/, '')
+    .replace(/_/g, ' ')
+    .replace(/-/g, ' ');
+  document.getElementById('playerTitle').textContent = clean;
+  document.getElementById('playerSource').textContent = `Telegram • ${totalFetched} loaded`;
+  updateCountUI();
+}
+
+function updateCountUI() {
+  document.getElementById('playerCount').textContent =
+    `${currentIdx + 1} / ${playlist.length}`;
+}
+
+function preloadNext() {
+  const indices = [currentIdx + 1, currentIdx + 2];
+  for (const idx of indices) {
+    if (idx < 0 || idx >= playlist.length) continue;
+    // Just set src on inactive video to prime browser cache
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = playlist[idx].url;
+    link.as = 'video';
+    document.head.appendChild(link);
+  }
+}
+
+function showBuffering(video) {
+  const buf = document.getElementById('buffering');
+  const check = () => {
+    if (video.readyState >= 3) {
+      buf.classList.remove('visible');
+    } else {
+      buf.classList.add('visible');
+    }
+  };
+  check();
+  video.onwaiting = () => buf.classList.add('visible');
+  video.oncanplay = () => buf.classList.remove('visible');
+  video.onplaying = () => buf.classList.remove('visible');
+}
+
+function pauseAll() {
+  videoA.pause(); videoB.pause();
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  videoA.muted = isMuted;
+  videoB.muted = isMuted;
+  const icon = document.getElementById('iconMute');
+  if (isMuted) {
+    icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+      <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+  } else {
+    icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
+  }
+  document.getElementById('btnMute').classList.toggle('active', isMuted);
+}
+
+function shufflePlaylist() {
+  const current = playlist[currentIdx];
+  playlist = shuffle(playlist);
+  // Keep current video first
+  const newIdx = playlist.indexOf(current);
+  if (newIdx > 0) {
+    playlist.splice(newIdx, 1);
+    playlist.unshift(current);
+  }
+  currentIdx = 0;
+  updateCountUI();
+  document.getElementById('btnShuffle').classList.add('active');
+  setTimeout(() => document.getElementById('btnShuffle').classList.remove('active'), 400);
+}
+
+// ══════════════════════════════════════════════════════
+//  LOAD MORE BAR
+// ══════════════════════════════════════════════════════
+function showLoadMoreBar() {
+  const bar = document.getElementById('loadMoreBar');
+  const text = document.getElementById('loadMoreText');
+  text.innerHTML = `<strong>That's all for now.</strong><br/>${playlist.length} videos loaded. Load next batch?`;
+  bar.classList.add('visible');
+}
+
+function hideLoadMoreBar() {
+  document.getElementById('loadMoreBar').classList.remove('visible');
+}
+
+// ══════════════════════════════════════════════════════
+//  TOUCH / SWIPE
+// ══════════════════════════════════════════════════════
+function setupTouch() {
+  const area = document.getElementById('touchArea');
+  let startX = 0, startY = 0, startT = 0;
+
+  area.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    startX = t.clientX; startY = t.clientY; startT = Date.now();
+  }, { passive: true });
+
+  area.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    const dt = Date.now() - startT;
+    const absDy = Math.abs(dy);
+    const absDx = Math.abs(dx);
+
+    if (absDy > absDx && absDy > 40 && dt < 500) {
+      // Swipe
+      navigate(dy < 0 ? 1 : -1);
+    } else if (absDy < 10 && absDx < 10 && dt < 250) {
+      // Tap — toggle pause
+      const v = activeVideo();
+      if (v.paused) { v.play(); } else { v.pause(); }
+      flashTap();
+    }
+  }, { passive: true });
+
+  // Mouse support for desktop testing
+  let mStartX = 0, mStartY = 0, mDown = false;
+  area.addEventListener('mousedown', e => {
+    mDown = true; mStartX = e.clientX; mStartY = e.clientY; startT = Date.now();
+  });
+  area.addEventListener('mouseup', e => {
+    if (!mDown) return; mDown = false;
+    const dx = e.clientX - mStartX;
+    const dy = e.clientY - mStartY;
+    const dt = Date.now() - startT;
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 40 && dt < 500) {
+      navigate(dy < 0 ? 1 : -1);
+    } else if (Math.abs(dy) < 10 && Math.abs(dx) < 10) {
+      const v = activeVideo(); v.paused ? v.play() : v.pause(); flashTap();
+    }
+  });
+}
+
+function flashTap() {
+  const f = document.getElementById('tapFlash');
+  f.classList.add('show');
+  setTimeout(() => f.classList.remove('show'), 150);
+}
+
+// ══════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
